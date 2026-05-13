@@ -19,16 +19,20 @@ export default function LoginPage() {
     // If already logged in, redirect away from the login page
     React.useEffect(() => {
         if (!isLoading && user) {
-            const lastPath = localStorage.getItem('lastPath');
-            if (redirectPath) {
-                router.push(redirectPath);
-            } else if (lastPath && lastPath !== '/' && lastPath !== '/login' && lastPath !== '/register') {
-                router.push(lastPath);
-                localStorage.removeItem('lastPath');
-            } else if (user.role === 'VENDOR') {
+            // Vendors always go to dashboard
+            if (user.role === 'VENDOR') {
                 router.push('/vendor/dashboard');
             } else {
-                router.push('/');
+                // Buyers check lastPath
+                const lastPath = localStorage.getItem('lastPath');
+                if (redirectPath) {
+                    router.push(redirectPath);
+                } else if (lastPath && lastPath !== '/' && lastPath !== '/login' && lastPath !== '/register') {
+                    router.push(lastPath);
+                    localStorage.removeItem('lastPath');
+                } else {
+                    router.push('/');
+                }
             }
         }
     }, [user, isLoading, router, redirectPath]);
@@ -43,26 +47,28 @@ export default function LoginPage() {
                 password: credentials.password
             });
             
-            // Redirect based on role
-            // We need to get the user object from AuthContext or response
-            // The login function in AuthContext already sets the user state.
-            // Let's assume the user object is available or we can check the role from the stored user
-            const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-            setSuccess('Welcome back! Syncing profile...');
+            setSuccess('Welcome back! Redirecting...');
             
-            setTimeout(() => {
-                const lastPath = localStorage.getItem('lastPath');
-                if (redirectPath) {
-                    router.push(redirectPath);
-                } else if (lastPath && lastPath !== '/' && lastPath !== '/login' && lastPath !== '/register') {
-                    router.push(lastPath);
-                    localStorage.removeItem('lastPath');
-                } else if (storedUser.role === 'VENDOR') {
+            // Give a moment for auth context to update
+            setTimeout(async () => {
+                const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+                
+                // Vendors always go to dashboard
+                if (storedUser?.role === 'VENDOR') {
                     router.push('/vendor/dashboard');
                 } else {
-                    router.push('/');
+                    // Buyers check lastPath
+                    const lastPath = localStorage.getItem('lastPath');
+                    if (redirectPath) {
+                        router.push(redirectPath);
+                    } else if (lastPath && lastPath !== '/' && lastPath !== '/login' && lastPath !== '/register') {
+                        router.push(lastPath);
+                        localStorage.removeItem('lastPath');
+                    } else {
+                        router.push('/');
+                    }
                 }
-            }, 1000);
+            }, 500);
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Login failed');
         } finally {
